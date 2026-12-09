@@ -228,7 +228,6 @@ type URIID struct {
 
 type ApplicableHeaderTradeDelivery struct {
 	ActualDeliverySupplyChainEvent *ActualDeliverySupplyChainEvent `xml:"ram:ActualDeliverySupplyChainEvent,omitempty"`
-	BillingSpecifiedPeriod         *BillingSpecifiedPeriod         `xml:"ram:BillingSpecifiedPeriod,omitempty"`
 }
 
 type ActualDeliverySupplyChainEvent struct {
@@ -243,6 +242,7 @@ type ApplicableHeaderTradeSettlement struct {
 	InvoiceCurrencyCode                             CurrencyCode                                    `xml:"ram:InvoiceCurrencyCode"`
 	SpecifiedTradeSettlementPaymentMeans            []SpecifiedTradeSettlementPaymentMeans          `xml:"ram:SpecifiedTradeSettlementPaymentMeans,omitempty"`
 	ApplicableTradeTax                              []HeaderTradeTax                                `xml:"ram:ApplicableTradeTax"`
+	BillingSpecifiedPeriod                          *BillingSpecifiedPeriod                         `xml:"ram:BillingSpecifiedPeriod,omitempty"` // BT-73/BT-74, after ApplicableTradeTax (CII order)
 	SpecifiedTradeAllowanceCharge                   []SpecifiedTradeAllowanceCharge                 `xml:"ram:SpecifiedTradeAllowanceCharge,omitempty"`
 	SpecifiedTradePaymentTerms                      *TradePaymentTerms                              `xml:"ram:SpecifiedTradePaymentTerms,omitempty"`
 	SpecifiedTradeSettlementHeaderMonetarySummation SpecifiedTradeSettlementHeaderMonetarySummation `xml:"ram:SpecifiedTradeSettlementHeaderMonetarySummation"`
@@ -630,7 +630,7 @@ func toCII(inv *invoice.Invoice) *CrossIndustryInvoice {
 				},
 			}
 		}
-		cii.SupplyChainTradeTransaction.ApplicableHeaderTradeDelivery.BillingSpecifiedPeriod = period
+		cii.SupplyChainTradeTransaction.ApplicableHeaderTradeSettlement.BillingSpecifiedPeriod = period
 	}
 
 	for _, line := range inv.Lines {

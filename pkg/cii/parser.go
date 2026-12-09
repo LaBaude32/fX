@@ -241,6 +241,7 @@ type parseOccurrenceDateTime struct {
 
 type parseApplicableHeaderTradeSettlement struct {
 	InvoiceCurrencyCode                             parseInvoiceCurrencyCode                             `xml:"InvoiceCurrencyCode"`
+	BillingSpecifiedPeriod                          *parseBillingSpecifiedPeriod                         `xml:"BillingSpecifiedPeriod,omitempty"`
 	SpecifiedTradeAllowanceCharge                   []parseSpecifiedTradeAllowanceCharge                 `xml:"SpecifiedTradeAllowanceCharge"`
 	SpecifiedTradeSettlementPaymentMeans            []parseSpecifiedTradeSettlementPaymentMeans          `xml:"SpecifiedTradeSettlementPaymentMeans"`
 	SpecifiedTradePaymentTerms                      parseSpecifiedTradePaymentTerms                      `xml:"SpecifiedTradePaymentTerms"`
@@ -449,16 +450,22 @@ func Parse(xmlData []byte) (*invoice.Invoice, error) {
 		}
 	}
 
-	// Parse billing period (Phase 4)
-	if delivery.BillingSpecifiedPeriod != nil {
+	// Parse billing period (Phase 4). BT-73/BT-74 live in the settlement
+	// (ApplicableHeaderTradeSettlement); the former location under the
+	// delivery is still read for documents produced before this fix.
+	billingPeriod := doc.SupplyChainTradeTransaction.ApplicableHeaderTradeSettlement.BillingSpecifiedPeriod
+	if billingPeriod == nil {
+		billingPeriod = delivery.BillingSpecifiedPeriod
+	}
+	if billingPeriod != nil {
 		period := &invoice.BillingPeriod{}
-		if delivery.BillingSpecifiedPeriod.StartDateTime != nil && delivery.BillingSpecifiedPeriod.StartDateTime.DateTimeString.Value != "" {
-			if startDate, err := parseDate(delivery.BillingSpecifiedPeriod.StartDateTime.DateTimeString.Value); err == nil {
+		if billingPeriod.StartDateTime != nil && billingPeriod.StartDateTime.DateTimeString.Value != "" {
+			if startDate, err := parseDate(billingPeriod.StartDateTime.DateTimeString.Value); err == nil {
 				period.StartDate = startDate
 			}
 		}
-		if delivery.BillingSpecifiedPeriod.EndDateTime != nil && delivery.BillingSpecifiedPeriod.EndDateTime.DateTimeString.Value != "" {
-			if endDate, err := parseDate(delivery.BillingSpecifiedPeriod.EndDateTime.DateTimeString.Value); err == nil {
+		if billingPeriod.EndDateTime != nil && billingPeriod.EndDateTime.DateTimeString.Value != "" {
+			if endDate, err := parseDate(billingPeriod.EndDateTime.DateTimeString.Value); err == nil {
 				period.EndDate = endDate
 			}
 		}

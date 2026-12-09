@@ -385,6 +385,11 @@
         },
         "order_line_reference": {
           "type": "string"
+        },
+        "vat_category_code": {
+          "type": "string",
+          "enum": ["AE", "E", "G", "K", "L", "M", "O", "S", "Z"],
+          "description": "Code catégorie TVA de la ligne (BT-151, UNCL5305). Défaut : S"
         }
       },
       "additionalProperties": false,
@@ -426,6 +431,10 @@
         "vat_id": {
           "type": "string",
           "pattern": "^[A-Za-z]{2}[A-Za-z0-9]+$"
+        },
+        "tax_registration": {
+          "type": "string",
+          "description": "Identifiant fiscal local du vendeur (BT-32, schemeID FC)"
         },
         "contact": {
           "$ref": "#/$defs/Contact"
@@ -566,6 +575,19 @@
         },
         "vat_amount": {
           "type": "number"
+        },
+        "category_code": {
+          "type": "string",
+          "enum": ["AE", "E", "G", "K", "L", "M", "O", "S", "Z"],
+          "description": "Code catégorie TVA (BT-118, UNCL5305). Défaut : S"
+        },
+        "exemption_reason": {
+          "type": "string",
+          "description": "Motif d'exonération en clair (BT-120), ex : TVA non applicable, art. 293 B du CGI"
+        },
+        "exemption_reason_code": {
+          "type": "string",
+          "description": "Code du motif d'exonération (BT-121, liste VATEX), ex : VATEX-FR-FRANCHISE"
         }
       },
       "additionalProperties": false,

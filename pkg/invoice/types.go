@@ -35,13 +35,14 @@ type Details struct {
 
 // Party represents seller or buyer
 type Party struct {
-	Name         string    `json:"name"`
-	Registration string    `json:"registration,omitempty"`
-	VatID        string    `json:"vat_id,omitempty"`
-	Contact      *Contact  `json:"contact,omitempty"`
-	Address      Address   `json:"address"`
-	Bank         *Bank     `json:"bank,omitempty"`
-	GlobalID     *GlobalID `json:"global_id,omitempty"` // Identifiants normalisés (GLN, SIRET, etc.)
+	Name            string    `json:"name"`
+	Registration    string    `json:"registration,omitempty"`
+	VatID           string    `json:"vat_id,omitempty"`
+	TaxRegistration string    `json:"tax_registration,omitempty"` // BT-32 (schemeID FC)
+	Contact         *Contact  `json:"contact,omitempty"`
+	Address         Address   `json:"address"`
+	Bank            *Bank     `json:"bank,omitempty"`
+	GlobalID        *GlobalID `json:"global_id,omitempty"` // Identifiants normalisés (GLN, SIRET, etc.)
 }
 
 // Contact contains contact information
@@ -89,6 +90,7 @@ type Line struct {
 	BuyerProductCode   string            `json:"buyer_product_code,omitempty"`   // Référence acheteur
 	SellerProductCode  string            `json:"seller_product_code,omitempty"`  // Référence vendeur
 	OrderLineReference string            `json:"order_line_reference,omitempty"` // Référence ligne commande
+	VatCategoryCode    string            `json:"vat_category_code,omitempty"`
 }
 
 // Totals contains invoice totals and VAT breakdown
@@ -107,9 +109,12 @@ type Totals struct {
 
 // VatBreakdown represents VAT calculation for a specific rate
 type VatBreakdown struct {
-	Rate          float64 `json:"rate"`
-	TaxableAmount float64 `json:"taxable_amount"`
-	VatAmount     float64 `json:"vat_amount"`
+	Rate                float64 `json:"rate"`
+	TaxableAmount       float64 `json:"taxable_amount"`
+	VatAmount           float64 `json:"vat_amount"`
+	CategoryCode        string  `json:"category_code,omitempty"`
+	ExemptionReason     string  `json:"exemption_reason,omitempty"`
+	ExemptionReasonCode string  `json:"exemption_reason_code,omitempty"`
 }
 
 // Payment contains payment terms and information

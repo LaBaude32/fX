@@ -255,8 +255,10 @@ type CurrencyCode struct {
 type HeaderTradeTax struct {
 	CalculatedAmount      Amount       `xml:"ram:CalculatedAmount"`
 	TypeCode              TypeCode     `xml:"ram:TypeCode"`
+	ExemptionReason       *Description `xml:"ram:ExemptionReason,omitempty"`
 	BasisAmount           Amount       `xml:"ram:BasisAmount"`
 	CategoryCode          CategoryCode `xml:"ram:CategoryCode"`
+	ExemptionReasonCode   *Description `xml:"ram:ExemptionReasonCode,omitempty"`
 	RateApplicablePercent Percent      `xml:"ram:RateApplicablePercent"`
 }
 
@@ -688,6 +690,9 @@ func toTradeParty(party *invoice.Party) TradeParty {
 			{ID: ID{SchemeID: "VA", Value: party.VatID}},
 		}
 	}
+	if party.TaxRegistration != "" {
+		tp.SpecifiedTaxRegistration = append(tp.SpecifiedTaxRegistration, TaxRegistration{ID: ID{SchemeID: "FC", Value: party.TaxRegistration}})
+	}
 
 	// DefinedTradeContact (BT-41/BT-56), supporté par EN16931 et EXTENDED.
 	if party.Contact != nil {
@@ -736,7 +741,7 @@ func toLineItem(line *invoice.Line, currency string) SupplyChainTradeLineItem {
 		SpecifiedLineTradeSettlement: SpecifiedLineTradeSettlement{
 			ApplicableTradeTax: ApplicableTradeTax{
 				TypeCode:              TypeCode{Value: "VAT"},
-				CategoryCode:          CategoryCode{Value: "S"},
+				CategoryCode:          CategoryCode{Value: orS(line.VatCategoryCode)},
 				RateApplicablePercent: Percent{Value: line.VatRate},
 			},
 			SpecifiedTradeSettlementLineMonetarySummation: SpecifiedTradeSettlementLineMonetarySummation{
@@ -848,13 +853,20 @@ func toHeaderTradeSettlement(inv *invoice.Invoice) ApplicableHeaderTradeSettleme
 	}
 
 	for _, vat := range inv.Totals.VatBreakdown {
-		settlement.ApplicableTradeTax = append(settlement.ApplicableTradeTax, HeaderTradeTax{
+		ht := HeaderTradeTax{
 			CalculatedAmount:      Amount{Value: vat.VatAmount},
 			TypeCode:              TypeCode{Value: "VAT"},
 			BasisAmount:           Amount{Value: vat.TaxableAmount},
-			CategoryCode:          CategoryCode{Value: "S"},
+			CategoryCode:          CategoryCode{Value: orS(vat.CategoryCode)},
 			RateApplicablePercent: Percent{Value: vat.Rate},
-		})
+		}
+		if vat.ExemptionReason != "" {
+			ht.ExemptionReason = &Description{Value: vat.ExemptionReason}
+		}
+		if vat.ExemptionReasonCode != "" {
+			ht.ExemptionReasonCode = &Description{Value: vat.ExemptionReasonCode}
+		}
+		settlement.ApplicableTradeTax = append(settlement.ApplicableTradeTax, ht)
 	}
 
 	// Add payment means (Phase 4)
@@ -1028,4 +1040,11 @@ func toPaymentMeans(pm *invoice.PaymentMeans, inv *invoice.Invoice) SpecifiedTra
 	}
 
 	return result
+}
+
+func orS(c string) string {
+	if c == "" {
+		return "S"
+	}
+	return c
 }

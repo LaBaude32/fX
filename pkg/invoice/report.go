@@ -347,9 +347,21 @@ func validateLinesReport(inv *Invoice, r *Report) {
 			}
 		}
 
+		if line.VatCategoryCode != "" {
+			if _, ok := VATCategoryCodes[line.VatCategoryCode]; !ok {
+				r.errorf(field+".vat_category_code", CodeInvalidEnum, line.VatCategoryCode, allowedValues(VATCategoryCodes),
+					"line %d: unknown VAT category code %q", i+1, line.VatCategoryCode)
+			}
+		}
+
 		validateAllowanceCharges(line.AllowanceCharges, field, i+1, r)
 	}
 }
+
+// exemptCategories : catégories de TVA qui exigent un motif d'exonération
+// (BT-120 ou BT-121) dans le détail de TVA (BR-E-10, BR-AE-10, BR-IC-10,
+// BR-G-10, BR-O-10).
+var exemptCategories = map[string]bool{"E": true, "AE": true, "K": true, "G": true, "O": true}
 
 func validateAllowanceCharges(acs []AllowanceCharge, prefix string, lineNo int, r *Report) {
 	for j := range acs {
@@ -377,6 +389,16 @@ func validateTotalsReport(inv *Invoice, r *Report) {
 		field := fmt.Sprintf("totals.vat_breakdown[%d]", i)
 		if vat.Rate < 0 || vat.Rate > 100 {
 			r.errorf(field+".rate", CodeInvalidValue, vat.Rate, nil, "VAT breakdown %d: rate must be between 0 and 100", i+1)
+		}
+		if vat.CategoryCode != "" {
+			if _, ok := VATCategoryCodes[vat.CategoryCode]; !ok {
+				r.errorf(field+".category_code", CodeInvalidEnum, vat.CategoryCode, allowedValues(VATCategoryCodes),
+					"VAT breakdown %d: unknown VAT category code %q", i+1, vat.CategoryCode)
+			}
+		}
+		if exemptCategories[vat.CategoryCode] && vat.ExemptionReason == "" && vat.ExemptionReasonCode == "" {
+			r.errorf(field+".exemption_reason", CodeRequired, nil, nil,
+				"VAT breakdown %d: category %q requires exemption_reason or exemption_reason_code (BT-120/BT-121)", i+1, vat.CategoryCode)
 		}
 		expectedVat := vat.TaxableAmount * vat.Rate / 100
 		if abs(vat.VatAmount-expectedVat) > 0.01 {
@@ -431,7 +453,7 @@ func validatePaymentReport(inv *Invoice, r *Report) {
 			} else if inv.Seller.Bank != nil && inv.Seller.Bank.IBAN != "" {
 				hasIBAN = true
 			}
-			
+
 			if !hasIBAN {
 				r.errorf("seller.bank.iban", CodeRequired, nil, nil,
 					"BR-50: Un compte bancaire (IBAN) est obligatoire pour les paiements par virement (code %s)", pm.TypeCode)
